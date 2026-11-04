@@ -1,7 +1,7 @@
 """Сбор IT-вакансий из открытых данных портала «Работа России» (trudvsem.ru).
 
 Запуск: python collect_data.py
-Результат: data/vacancies.csv
+Результат: data/vacancies_full.csv (все столбцы) и data/vacancies.csv (главные столбцы)
 """
 
 import csv
@@ -16,7 +16,10 @@ from pathlib import Path
 API_URL = "https://opendata.trudvsem.ru/api/v1/vacancies"
 PAGE_SIZE = 100
 PAUSE_SECONDS = 0.3
-OUTPUT_FILE = Path(__file__).parent / "data" / "vacancies.csv"
+DATA_DIR = Path(__file__).parent / "data"
+FULL_FILE = DATA_DIR / "vacancies_full.csv"
+# Короткая таблица без длинных текстов: такой размер GitHub показывает прямо на странице
+SHORT_FILE = DATA_DIR / "vacancies.csv"
 
 # Названия, которые похожи на IT, но к IT не относятся (станки, чертежи и т.п.)
 NOT_IT = re.compile(
@@ -80,6 +83,7 @@ class Vacancy:
         "salary_min", "salary_max", "experience_years", "education", "employment",
         "schedule", "category", "requirements", "duties", "created", "modified", "url",
     ]
+    SHORT_FIELDS = ["profession", "title", "region", "salary_min", "salary_max", "experience_years"]
 
     def __init__(self, raw, profession):
         requirement = raw.get("requirement") or {}
@@ -159,11 +163,11 @@ class VacancyCollector:
                         self.vacancies[raw["id"]] = Vacancy(raw, matched)
                 print(f"{query}: получено {found}, всего подходящих {len(self.vacancies)}", flush=True)
 
-    def save(self, path):
+    def save(self, path, fields):
         path.parent.mkdir(parents=True, exist_ok=True)
         # utf-8-sig, чтобы русские буквы правильно открывались в Excel
         with open(path, "w", newline="", encoding="utf-8-sig") as file:
-            writer = csv.DictWriter(file, fieldnames=Vacancy.FIELDS)
+            writer = csv.DictWriter(file, fieldnames=fields, extrasaction="ignore")
             writer.writeheader()
             for vacancy in self.vacancies.values():
                 writer.writerow(vacancy.data)
@@ -172,5 +176,6 @@ class VacancyCollector:
 if __name__ == "__main__":
     collector = VacancyCollector(VacancyClient(), PROFESSIONS)
     collector.collect()
-    collector.save(OUTPUT_FILE)
-    print(f"Сохранено {len(collector.vacancies)} вакансий в {OUTPUT_FILE}")
+    collector.save(FULL_FILE, Vacancy.FIELDS)
+    collector.save(SHORT_FILE, Vacancy.SHORT_FIELDS)
+    print(f"Сохранено {len(collector.vacancies)} вакансий в {DATA_DIR}")
