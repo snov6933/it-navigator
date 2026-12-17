@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}Вакансия не найдена · IT-навигатор{% endblock %}
+
+{% block content %}
+<div class="page-intro">
+  <h1>Вакансия не найдена</h1>
+  <p>Вернись к списку, чтобы подобрать другую вакансию.</p>
+  <a class="button button-primary" href="{{ url_for('home') }}">К вакансиям</a>
+</div>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Направления · IT-навигатор{% endblock %}
+
+{% block content %}
+<header class="page-intro">
+  <p class="eyebrow">Сравнение профессий</p>
+  <h1>Где проще начать</h1>
+</header>
+
+<section class="surface comparison" aria-labelledby="comparison-title">
+  <div class="comparison-header">
+    <h2 id="comparison-title">IT-направления</h2>
+    <form class="region-form" action="{{ url_for('directions') }}" method="get">
+      <div class="field">
+        <label for="comparison-region">Регион</label>
+        <select class="form-select" id="comparison-region" name="region">
+          <option value="">Все регионы</option>
+          {% for option in regions %}
+            <option value="{{ option }}"{% if option == region %} selected{% endif %}>{{ option }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button class="btn button button-primary" type="submit">Сравнить</button>
+    </form>
+  </div>
+  {% if stats %}
+  <div class="table-responsive" tabindex="0" role="region" aria-label="Таблица направлений">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Направление</th>
+          <th scope="col">Всего</th>
+          <th scope="col">Без опыта</th>
+          <th scope="col">До года</th>
+          <th scope="col">Доля до года</th>
+          <th scope="col">Медиана зарплаты от</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for row in stats %}
+        <tr>
+          <th scope="row"><a href="{{ url_for('home') }}?profession={{ row.profession|urlencode }}&amp;region={{ region|urlencode }}#filters">{{ row.profession }}</a></th>
+          <td>{{ row.total|number }}</td>
+          <td>{{ row.no_experience|number }}</td>
+          <td><strong>{{ row.beginners|number }}</strong></td>
+          <td>
+            <div class="table-share">
+              <span>{{ row.share|percent }}</span>
+              <div class="bar-track" aria-hidden="true"><span style="width: {{ row.share }}%"></span></div>
+            </div>
+          </td>
+          <td>{% if row.salary.median is not none %}{{ row.salary.median|number }} ₽{% else %}<span class="muted">Мало данных</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="table-note muted">Для зарплат учитываем опыт 0–1 год. Медиана доступна от {{ min_sample }} указанных сумм.</p>
+  {% endif %}
+</section>
+{% endblock %}

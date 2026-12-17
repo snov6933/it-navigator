@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero" aria-labelledby="hero-title">
+  <div class="hero-art" aria-hidden="true"></div>
+  <div class="hero-content">
+    <p class="eyebrow hero-label">Первый шаг в IT</p>
+    <h1 id="hero-title">Найди своё<br>направление в <em>IT</em></h1>
+    <p class="hero-copy">Сравни требования, зарплаты и навыки по данным реальных вакансий.</p>
+  </div>
+</section>
+
+<section class="filter-panel surface" id="filters" aria-label="Подбор вакансий">
+  <form class="filter-form" method="get" action="{{ url_for('home') }}#filters">
+    <div class="field">
+      <label for="profession">Направление</label>
+      <select class="form-select" id="profession" name="profession">
+        <option value="">Все направления</option>
+        {% for role in professions %}
+          <option value="{{ role }}"{% if filters.profession == role %} selected{% endif %}>{{ role }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="region">Регион</label>
+      <select class="form-select" id="region" name="region">
+        <option value="">Все регионы</option>
+        {% for region in regions %}
+          <option value="{{ region }}"{% if filters.region == region %} selected{% endif %}>{{ region }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="experience">Требуемый опыт</label>
+      <select class="form-select" id="experience" name="experience">
+        {% for value, label in experience_options.items() %}
+          <option value="{{ value }}"{% if filters.experience == value %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% for skill in selected_skills %}
+      <input type="hidden" name="skill" value="{{ skill }}">
+    {% endfor %}
+    {% if comparison_active %}<input type="hidden" name="compare" value="1">{% endif %}
+    <button class="btn button button-primary" type="submit">Показать вакансии</button>
+    {% if filters.profession or filters.region or filters.experience != 'start' or comparison_active %}
+      <a class="reset-link" href="{{ url_for('home') }}#filters">Сбросить</a>
+    {% endif %}
+  </form>
+</section>
+
+<section class="metrics" aria-label="Статистика по фильтрам">
+  <article class="metric surface">
+    <h2>Вакансии по фильтрам</h2>
+    <p class="metric-value">{{ result_count|number }}</p>
+    <p class="muted">{{ experience_options[filters.experience] }}</p>
+  </article>
+  <article class="metric surface">
+    <h2>Доля вакансий до года</h2>
+    <p class="metric-value">{% if sample_total %}{{ beginner_share|percent }}{% else %}—{% endif %}</p>
+    <p class="muted">{% if sample_total %}{{ beginners|number }} из {{ sample_total|number }} по направлению и региону{% else %}Нет данных по направлению и региону{% endif %}</p>
+  </article>
+  <article class="metric surface">
+    <h2>Медиана зарплаты от</h2>
+    {% if salary.median is not none %}
+      <p class="metric-value">{{ salary.median|number }} <small>₽</small></p>
+      <p class="muted">По {{ salary.count|number }} указанным суммам</p>
+    {% else %}
+      <p class="metric-value">—</p>
+      <p class="muted">{% if salary.count %}Мало данных · {{ salary.count }} из {{ min_sample }} нужных сумм{% else %}Нет указанных сумм{% endif %}</p>
+    {% endif %}
+  </article>
+</section>
+
+<div class="content-grid">
+  <section id="results" class="results" aria-labelledby="results-title">
+    <div class="section-head">
+      <h2 id="results-title">Вакансии</h2>
+      {% if results %}
+        <span class="muted result-range">{{ first|number }}–{{ last|number }} из {{ result_count|number }}</span>
+      {% endif %}
+    </div>
+    {% if results %}
+      <div class="jobs surface">
+        {% for item in results %}
+          <article class="job-row">
+            <div class="job-heading">
+              <p class="job-role">{{ item.profession }}</p>
+              <div class="job-pay">{{ item.salary_label() }}</div>
+            </div>
+            <h3><a href="{{ url_for('vacancy', vacancy_id=item.id) }}?{{ browse_query }}&amp;page={{ page }}">{{ item.title }}</a></h3>
+            <p class="job-meta">
+              {% if item.company %}<span>{{ item.company }}</span>{% endif %}
+              {% if item.region %}<span>{{ item.region }}</span>{% endif %}
+            </p>
+            <div class="tags">
+              <span class="tag{% if item.experience == 0 %} tag-accent{% endif %}">{{ item.experience_label() }}</span>
+              {% for skill in item.skills[:3] %}<span class="tag">{{ skill }}</span>{% endfor %}
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+      {% if total_pages > 1 %}
+        <nav class="pagination" aria-label="Страницы вакансий">
+          {% if page > 1 %}<a class="button button-secondary" href="?{{ browse_query }}&amp;page={{ page - 1 }}#results">Назад</a>{% endif %}
+          <span>Страница {{ page }} из {{ total_pages }}</span>
+          {% if page < total_pages %}<a class="button button-secondary" href="?{{ browse_query }}&amp;page={{ page + 1 }}#results">Вперёд</a>{% endif %}
+        </nav>
+      {% endif %}
+    {% else %}
+      <div class="surface empty">
+        <h3>По этим фильтрам вакансий нет</h3>
+        <p>Попробуй выбрать другой регион или изменить требования к опыту.</p>
+        <a class="button button-secondary" href="{{ url_for('home') }}#filters">Сбросить фильтры</a>
+      </div>
+    {% endif %}
+  </section>
+
+  <aside class="insights" aria-label="Навыки и зарплаты">
+    <section class="surface insight-card" id="skills" aria-labelledby="skills-title">
+      <h2 id="skills-title">Что требуют</h2>
+      {% if top_skills %}
+        <p class="muted">Частые навыки в требованиях</p>
+        <ul class="skill-bars">
+          {% for skill in top_skills %}
+            <li>
+              <div class="bar-label"><span>{{ skill.name }}</span><strong>{{ skill.percent|percent }}</strong></div>
+              <div class="bar-track" aria-hidden="true"><span style="width: {{ skill.percent }}%"></span></div>
+            </li>
+          {% endfor %}
+        </ul>
+        <p class="small muted">Доли от {{ with_text|number }} вакансий с текстом требований. В одной вакансии может быть несколько навыков.</p>
+        <details class="skill-check"{% if comparison_active %} open{% endif %}>
+          <summary>Сверить свои навыки</summary>
+          <form method="get" action="{{ url_for('home') }}#skills">
+            {% for key, value in filters.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+            <input type="hidden" name="compare" value="1">
+            {% for skill in top_skills %}
+              <label class="checkbox"><input type="checkbox" name="skill" value="{{ skill.name }}"{% if skill.name in selected_skills %} checked{% endif %}> {{ skill.name }}</label>
+            {% endfor %}
+            <button type="submit" class="btn button button-secondary">Сверить</button>
+          </form>
+          {% if comparison_active %}
+            <p class="skill-match">Уже знаешь {{ checked_in_top }} из {{ top_skills|length }}.</p>
+            <p class="small muted">Изучить дальше: {% for skill in top_skills if skill.name not in selected_skills %}{{ skill.name }}{% if not loop.last %}, {% endif %}{% else %}все навыки из списка отмечены{% endfor %}.</p>
+          {% endif %}
+        </details>
+      {% else %}
+        <p class="muted">В выборке нет упоминаний навыков из словаря.</p>
+      {% endif %}
+    </section>
+    {% if salary.median is not none %}
+      <section class="surface insight-card">
+        <h2>Разброс зарплат</h2>
+        <p class="salary-range">{{ salary.p25|number }}–{{ salary.p75|number }} ₽</p>
+        <p class="muted">Центральная половина нижних границ зарплаты.</p>
+        <a class="text-link" href="{{ url_for('about') }}">Как считаем</a>
+      </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

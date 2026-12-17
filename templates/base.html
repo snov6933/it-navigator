@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Вакансии, зарплаты и требования к навыкам для начинающих IT-специалистов.">
+  <title>{% block title %}IT-навигатор{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}?v=bootstrap">
+</head>
+<body>
+  <a class="skip-link" href="#main">К содержанию</a>
+  <header class="site-header">
+    <div class="shell header-layout">
+      <a class="brand" href="{{ url_for('home') }}">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>IT-навигатор</span>
+      </a>
+      <nav class="navigation" aria-label="Основное меню">
+        {% set current = request.scope['route'].name %}
+        <a href="{{ url_for('home') }}"{% if current in ['home', 'vacancy'] %} aria-current="page"{% endif %}>Вакансии</a>
+        <a href="{{ url_for('directions') }}"{% if current == 'directions' %} aria-current="page"{% endif %}>Направления</a>
+        <a href="{{ url_for('about') }}"{% if current == 'about' %} aria-current="page"{% endif %}>О данных</a>
+      </nav>
+      <div class="header-date">Источник · Работа России</div>
+    </div>
+  </header>
+  <main class="shell main-layout" id="main">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

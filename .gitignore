@@ -2,3 +2,5 @@ __pycache__/
 *.pyc
 .venv/
 .env
+data/site_vacancies.csv
+data/vacancies.db-*

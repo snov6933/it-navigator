@@ -1,9 +1,3 @@
-"""Сбор IT-вакансий из открытых данных портала «Работа России» (trudvsem.ru).
-
-Запуск: python collect_data.py
-Результат: data/vacancies_full.csv (все столбцы) и data/vacancies.csv (главные столбцы)
-"""
-
 import csv
 import html
 import json
@@ -18,10 +12,8 @@ PAGE_SIZE = 100
 PAUSE_SECONDS = 0.3
 DATA_DIR = Path(__file__).parent / "data"
 FULL_FILE = DATA_DIR / "vacancies_full.csv"
-# Короткая таблица без длинных текстов: такой размер GitHub показывает прямо на странице
 SHORT_FILE = DATA_DIR / "vacancies.csv"
 
-# Названия, которые похожи на IT, но к IT не относятся (станки, чертежи и т.п.)
 NOT_IT = re.compile(
     r"чпу|станк|наладчик|конструктор|чертеж|чертёж|технолог|пуско|плк|асу ?тп"
     r"|разработчик (проект|докум|нормат|смет)|сварщик|слесарь|электромонт",
@@ -34,13 +26,10 @@ PHONE = re.compile(r"(?<!\d)(\+7|8)[\s(-]*\d{3}[\s)-]*\d{3}[\s-]*\d{2}[\s-]*\d{2
 
 
 def hide_contacts(text):
-    """Убирает почты и телефоны, которые работодатели пишут прямо в тексте вакансии."""
     return PHONE.sub("[телефон скрыт]", EMAIL.sub("[почта скрыта]", text))
 
 
 class Profession:
-    """IT-направление: по каким словам искать и как узнать его в названии вакансии."""
-
     def __init__(self, name, queries, title_pattern):
         self.name = name
         self.queries = queries
@@ -50,7 +39,6 @@ class Profession:
         return bool(self.title_pattern.search(title)) and not NOT_IT.search(title)
 
 
-# Порядок важен: вакансия относится к первому подходящему направлению
 PROFESSIONS = [
     Profession("Программист 1С", ["программист 1С", "разработчик 1С"], r"1\s*[сc]\b"),
     Profession("DevOps-инженер", ["devops"], r"devops|девопс"),
@@ -76,8 +64,6 @@ PROFESSIONS = [
 
 
 class Vacancy:
-    """Одна вакансия. Контакты работодателя намеренно не сохраняются."""
-
     FIELDS = [
         "id", "profession", "title", "region", "company", "salary_text",
         "salary_min", "salary_max", "experience_years", "education", "employment",
@@ -110,7 +96,6 @@ class Vacancy:
 
     @staticmethod
     def _clean(text):
-        """Убирает HTML-теги и лишние пробелы."""
         if not text:
             return ""
         text = re.sub(r"<[^>]+>", " ", html.unescape(str(text)))
@@ -118,8 +103,6 @@ class Vacancy:
 
 
 class VacancyClient:
-    """Скачивает вакансии из API постранично."""
-
     def fetch_page(self, query, page):
         params = urllib.parse.urlencode({"text": query, "offset": page, "limit": PAGE_SIZE})
         with urllib.request.urlopen(f"{API_URL}?{params}", timeout=60) as response:
@@ -139,8 +122,6 @@ class VacancyClient:
 
 
 class VacancyCollector:
-    """Собирает вакансии по всем направлениям, убирает дубли и пишет CSV."""
-
     def __init__(self, client, professions):
         self.client = client
         self.professions = professions
@@ -165,7 +146,6 @@ class VacancyCollector:
 
     def save(self, path, fields):
         path.parent.mkdir(parents=True, exist_ok=True)
-        # utf-8-sig, чтобы русские буквы правильно открывались в Excel
         with open(path, "w", newline="", encoding="utf-8-sig") as file:
             writer = csv.DictWriter(file, fieldnames=fields, extrasaction="ignore")
             writer.writeheader()

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}{{ item.title }} · IT-навигатор{% endblock %}
+
+{% block content %}
+<a class="back-link" href="{{ url_for('home') }}?{{ request.url.query }}#results">К списку вакансий</a>
+<header class="page-intro vacancy-intro">
+  <p class="eyebrow">{{ item.profession }}</p>
+  <h1>{{ item.title }}</h1>
+  <p class="job-meta">
+    {% if item.company %}<span>{{ item.company }}</span>{% endif %}
+    {% if item.region %}<span>{{ item.region }}</span>{% endif %}
+  </p>
+</header>
+<div class="content-grid detail-grid">
+  <div class="surface article-content">
+    {% if item.requirements %}
+      <section>
+        <h2>Требования</h2>
+        <p class="vacancy-text">{{ item.requirements }}</p>
+      </section>
+    {% endif %}
+    {% if item.duties %}
+      <section>
+        <h2>Обязанности</h2>
+        <p class="vacancy-text">{{ item.duties }}</p>
+      </section>
+    {% endif %}
+    {% if not item.requirements and not item.duties %}
+      <p class="muted">Текст требований и обязанностей отсутствует в выгрузке.</p>
+    {% endif %}
+  </div>
+  <aside class="surface insight-card detail-summary">
+    <h2>Условия</h2>
+    <p class="salary-range">{{ item.salary_label() }}</p>
+    <dl class="facts">
+      <div><dt>Опыт</dt><dd>{{ item.experience_label() }}</dd></div>
+      {% if item.employment %}<div><dt>Занятость</dt><dd>{{ item.employment }}</dd></div>{% endif %}
+      {% if item.schedule %}<div><dt>График</dt><dd>{{ item.schedule }}</dd></div>{% endif %}
+      {% if item.education %}<div><dt>Образование</dt><dd>{{ item.education }}</dd></div>{% endif %}
+    </dl>
+    {% if item.url %}
+      <a class="button button-primary" href="{{ item.url }}">Проверить на «Работе России»</a>
+    {% endif %}
+    <p class="small muted">Данные на {{ collected }}. Объявление может быть закрыто.</p>
+  </aside>
+</div>
+{% endblock %}
